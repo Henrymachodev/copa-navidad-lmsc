@@ -343,6 +343,20 @@ export function sanitizeLandingConfig(cfg) {
   return merged;
 }
 
+// Helper para calcular la edad exacta a partir de la fecha de nacimiento (YYYY-MM-DD)
+export function calculateAge(birthDate) {
+  if (!birthDate) return null;
+  const birth = new Date(birthDate);
+  if (isNaN(birth.getTime())) return null;
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+  return age >= 0 && age < 120 ? age : null;
+}
+
 // Helpers de transformación entre Supabase (snake_case/PostgreSQL) y la App (camelCase)
 function mapRegistrationFromSupabase(row) {
   if (!row) return null;

@@ -23,7 +23,8 @@ import {
   Activity,
   HeartPulse,
   Award,
-  Download
+  Download,
+  Calendar
 } from 'lucide-react';
 import { 
   saveRegistration, 
@@ -35,7 +36,8 @@ import {
   subscribeToCategories,
   DEFAULT_CATEGORIAS,
   DEFAULT_LANDING_CONFIG,
-  DEFAULT_BENEFICIOS_INVERSION
+  DEFAULT_BENEFICIOS_INVERSION,
+  calculateAge
 } from '../services/supabase';
 import { sendConfirmationEmails } from '../services/emailService';
 
@@ -52,6 +54,7 @@ export const METODOS_PAGO = [
 
 const emptyPlayer = () => ({
   nombre: '',
+  fechaNacimiento: '',
   cedula: '',
   email: '',
   telefono: '',
@@ -220,6 +223,14 @@ export default function RegistrationForm({ onSuccess }) {
       if (!p.nombre.trim()) {
         newErrors[`${playerKey}.nombre`] = `Nombre y Apellido de ${label} es obligatorio`;
       }
+      if (!p.fechaNacimiento) {
+        newErrors[`${playerKey}.fechaNacimiento`] = `Fecha de Nacimiento de ${label} es obligatoria`;
+      } else {
+        const age = calculateAge(p.fechaNacimiento);
+        if (age === null || age < 5 || age > 100) {
+          newErrors[`${playerKey}.fechaNacimiento`] = `Ingresa una fecha de nacimiento válida para ${label}`;
+        }
+      }
       if (!p.cedula.trim()) {
         newErrors[`${playerKey}.cedula`] = `Cédula de Identidad de ${label} es obligatoria`;
       }
@@ -379,32 +390,69 @@ export default function RegistrationForm({ onSuccess }) {
           </span>
         </div>
 
-        {/* Fila: Nombre y Apellido + Cédula */}
+        {/* Campo: Nombre y Apellido */}
+        <div>
+          <label className="block text-xs font-black text-slate-800 uppercase tracking-wider mb-1.5">
+            Nombre y Apellido <span className="text-rose-500">*</span>
+          </label>
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <User className="w-4 h-4" />
+            </div>
+            <input
+              type="text"
+              placeholder="Ej: Carlos Mendoza"
+              value={p.nombre}
+              onChange={(e) => handlePlayerChange(playerKey, 'nombre', e.target.value)}
+              className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 transition-all ${
+                errors[`${playerKey}.nombre`] 
+                  ? 'border-rose-500 focus:ring-rose-500/25 bg-rose-50/50' 
+                  : 'border-slate-300 focus:border-[#150D8B] focus:ring-[#150D8B]/20'
+              }`}
+            />
+          </div>
+          {errors[`${playerKey}.nombre`] && (
+            <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-semibold">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              {errors[`${playerKey}.nombre`]}
+            </p>
+          )}
+        </div>
+
+        {/* Fila: Fecha de Nacimiento (con selector debajo del nombre) + Cédula de Identidad */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-black text-slate-800 uppercase tracking-wider mb-1.5">
-              Nombre y Apellido <span className="text-rose-500">*</span>
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-black text-slate-800 uppercase tracking-wider">
+                Fecha de Nacimiento <span className="text-rose-500">*</span>
+              </label>
+              {p.fechaNacimiento && calculateAge(p.fechaNacimiento) !== null && (
+                <span className="text-[11px] font-bold text-[#150D8B] bg-[#A3E229]/25 border border-[#A3E229]/60 px-2 py-0.5 rounded-full font-orbitron">
+                  {calculateAge(p.fechaNacimiento)} años
+                </span>
+              )}
+            </div>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <User className="w-4 h-4" />
+                <Calendar className="w-4 h-4 text-[#150D8B]" />
               </div>
               <input
-                type="text"
-                placeholder="Ej: Carlos Mendoza"
-                value={p.nombre}
-                onChange={(e) => handlePlayerChange(playerKey, 'nombre', e.target.value)}
-                className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 transition-all ${
-                  errors[`${playerKey}.nombre`] 
+                type="date"
+                max={new Date().toISOString().split('T')[0]}
+                min="1940-01-01"
+                value={p.fechaNacimiento || ''}
+                onChange={(e) => handlePlayerChange(playerKey, 'fechaNacimiento', e.target.value)}
+                className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 transition-all cursor-pointer ${
+                  errors[`${playerKey}.fechaNacimiento`] 
                     ? 'border-rose-500 focus:ring-rose-500/25 bg-rose-50/50' 
                     : 'border-slate-300 focus:border-[#150D8B] focus:ring-[#150D8B]/20'
                 }`}
               />
             </div>
-            {errors[`${playerKey}.nombre`] && (
+            {errors[`${playerKey}.fechaNacimiento`] && (
               <p className="mt-1 text-xs text-rose-600 flex items-center gap-1 font-semibold">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                {errors[`${playerKey}.nombre`]}
+                {errors[`${playerKey}.fechaNacimiento`]}
               </p>
             )}
           </div>

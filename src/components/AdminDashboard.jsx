@@ -94,7 +94,8 @@ import {
   deleteCategory,
   addCategory,
   subscribeToCategories,
-  DEFAULT_CATEGORIAS
+  DEFAULT_CATEGORIAS,
+  calculateAge
 } from '../services/supabase';
 
 export default function AdminDashboard({ onLogout, currentUser }) {
@@ -138,6 +139,7 @@ export default function AdminDashboard({ onLogout, currentUser }) {
     jugador1: {
       nombre: '',
       apellido: '',
+      fechaNacimiento: '',
       cedula: '',
       email: '',
       telefono: '',
@@ -152,6 +154,7 @@ export default function AdminDashboard({ onLogout, currentUser }) {
     jugador2: {
       nombre: '',
       apellido: '',
+      fechaNacimiento: '',
       cedula: '',
       email: '',
       telefono: '',
@@ -734,6 +737,7 @@ export default function AdminDashboard({ onLogout, currentUser }) {
       jugador1: {
         nombre: item.jugador1?.nombre || '',
         apellido: item.jugador1?.apellido || '',
+        fechaNacimiento: item.jugador1?.fechaNacimiento || '',
         cedula: item.jugador1?.cedula || '',
         email: item.jugador1?.email || '',
         telefono: item.jugador1?.telefono || '',
@@ -748,6 +752,7 @@ export default function AdminDashboard({ onLogout, currentUser }) {
       jugador2: {
         nombre: item.jugador2?.nombre || '',
         apellido: item.jugador2?.apellido || '',
+        fechaNacimiento: item.jugador2?.fechaNacimiento || '',
         cedula: item.jugador2?.cedula || '',
         email: item.jugador2?.email || '',
         telefono: item.jugador2?.telefono || '',
@@ -1002,6 +1007,8 @@ export default function AdminDashboard({ onLogout, currentUser }) {
 
       // Jugador 1
       'J1 Nombre y Apellido': `${r.jugador1?.nombre || ''} ${r.jugador1?.apellido || ''}`.trim(),
+      'J1 Fecha Nacimiento': r.jugador1?.fechaNacimiento || '',
+      'J1 Edad': calculateAge(r.jugador1?.fechaNacimiento) !== null ? `${calculateAge(r.jugador1?.fechaNacimiento)} años` : '',
       'J1 Cédula': r.jugador1?.cedula || '',
       'J1 Email': r.jugador1?.email || '',
       'J1 Teléfono': r.jugador1?.telefono || '',
@@ -1015,6 +1022,8 @@ export default function AdminDashboard({ onLogout, currentUser }) {
 
       // Jugador 2
       'J2 Nombre y Apellido': `${r.jugador2?.nombre || ''} ${r.jugador2?.apellido || ''}`.trim(),
+      'J2 Fecha Nacimiento': r.jugador2?.fechaNacimiento || '',
+      'J2 Edad': calculateAge(r.jugador2?.fechaNacimiento) !== null ? `${calculateAge(r.jugador2?.fechaNacimiento)} años` : '',
       'J2 Cédula': r.jugador2?.cedula || '',
       'J2 Email': r.jugador2?.email || '',
       'J2 Teléfono': r.jugador2?.telefono || '',
@@ -1043,11 +1052,11 @@ export default function AdminDashboard({ onLogout, currentUser }) {
       { wch: 32 }, // Observaciones
       
       // J1
-      { wch: 25 }, { wch: 16 }, { wch: 25 }, { wch: 16 }, { wch: 12 },
+      { wch: 25 }, { wch: 16 }, { wch: 12 }, { wch: 16 }, { wch: 25 }, { wch: 16 }, { wch: 12 },
       { wch: 14 }, { wch: 18 }, { wch: 20 }, { wch: 30 }, { wch: 20 }, { wch: 12 },
       
       // J2
-      { wch: 25 }, { wch: 16 }, { wch: 25 }, { wch: 16 }, { wch: 12 },
+      { wch: 25 }, { wch: 16 }, { wch: 12 }, { wch: 16 }, { wch: 25 }, { wch: 16 }, { wch: 12 },
       { wch: 14 }, { wch: 18 }, { wch: 20 }, { wch: 30 }, { wch: 20 }, { wch: 12 },
       
       { wch: 14 }, { wch: 24 }
@@ -3184,6 +3193,17 @@ export default function AdminDashboard({ onLogout, currentUser }) {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                   <div>
+                    <span className="text-slate-400 block">Fecha de Nacimiento:</span>
+                    <span className="font-mono text-white font-semibold">
+                      {detailModalData.jugador1?.fechaNacimiento || 'N/A'}
+                      {detailModalData.jugador1?.fechaNacimiento && calculateAge(detailModalData.jugador1.fechaNacimiento) !== null && (
+                        <span className="ml-1.5 text-[10px] text-blue-300 font-sans">
+                          ({calculateAge(detailModalData.jugador1.fechaNacimiento)} años)
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  <div>
                     <span className="text-slate-400 block">Cédula:</span>
                     <span className="font-mono text-white font-semibold">{detailModalData.jugador1?.cedula || 'N/A'}</span>
                   </div>
@@ -3240,6 +3260,17 @@ export default function AdminDashboard({ onLogout, currentUser }) {
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <span className="text-slate-400 block">Fecha de Nacimiento:</span>
+                    <span className="font-mono text-white font-semibold">
+                      {detailModalData.jugador2?.fechaNacimiento || 'N/A'}
+                      {detailModalData.jugador2?.fechaNacimiento && calculateAge(detailModalData.jugador2.fechaNacimiento) !== null && (
+                        <span className="ml-1.5 text-[10px] text-blue-300 font-sans">
+                          ({calculateAge(detailModalData.jugador2.fechaNacimiento)} años)
+                        </span>
+                      )}
+                    </span>
+                  </div>
                   <div>
                     <span className="text-slate-400 block">Cédula:</span>
                     <span className="font-mono text-white font-semibold">{detailModalData.jugador2?.cedula || 'N/A'}</span>
@@ -3847,6 +3878,27 @@ export default function AdminDashboard({ onLogout, currentUser }) {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
+                      <label className="block text-slate-300 font-semibold mb-1">
+                        Fecha de Nacimiento
+                        {editModalData.jugador1?.fechaNacimiento && calculateAge(editModalData.jugador1.fechaNacimiento) !== null && (
+                          <span className="ml-1 text-[10px] text-blue-300 font-normal">
+                            ({calculateAge(editModalData.jugador1.fechaNacimiento)}a)
+                          </span>
+                        )}
+                      </label>
+                      <input
+                        type="date"
+                        max={new Date().toISOString().split('T')[0]}
+                        min="1940-01-01"
+                        value={editModalData.jugador1?.fechaNacimiento || ''}
+                        onChange={(e) => setEditModalData({
+                          ...editModalData,
+                          jugador1: { ...editModalData.jugador1, fechaNacimiento: e.target.value }
+                        })}
+                        className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700 text-xs"
+                      />
+                    </div>
+                    <div>
                       <label className="block text-slate-300 font-semibold mb-1">Cédula de Identidad</label>
                       <input
                         type="text"
@@ -3859,6 +3911,9 @@ export default function AdminDashboard({ onLogout, currentUser }) {
                         className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
                       />
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-slate-300 font-semibold mb-1">Teléfono Móvil</label>
                       <input
@@ -3872,20 +3927,19 @@ export default function AdminDashboard({ onLogout, currentUser }) {
                         className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
                       />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Correo Electrónico</label>
-                    <input
-                      type="email"
-                      placeholder="jugador1@email.com"
-                      value={editModalData.jugador1?.email || ''}
-                      onChange={(e) => setEditModalData({
-                        ...editModalData,
-                        jugador1: { ...editModalData.jugador1, email: e.target.value }
-                      })}
-                      className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
-                    />
+                    <div>
+                      <label className="block text-slate-300 font-semibold mb-1">Correo Electrónico</label>
+                      <input
+                        type="email"
+                        placeholder="jugador1@email.com"
+                        value={editModalData.jugador1?.email || ''}
+                        onChange={(e) => setEditModalData({
+                          ...editModalData,
+                          jugador1: { ...editModalData.jugador1, email: e.target.value }
+                        })}
+                        className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
+                      />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
@@ -4005,6 +4059,27 @@ export default function AdminDashboard({ onLogout, currentUser }) {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
+                      <label className="block text-slate-300 font-semibold mb-1">
+                        Fecha de Nacimiento
+                        {editModalData.jugador2?.fechaNacimiento && calculateAge(editModalData.jugador2.fechaNacimiento) !== null && (
+                          <span className="ml-1 text-[10px] text-[#A3E229] font-normal">
+                            ({calculateAge(editModalData.jugador2.fechaNacimiento)}a)
+                          </span>
+                        )}
+                      </label>
+                      <input
+                        type="date"
+                        max={new Date().toISOString().split('T')[0]}
+                        min="1940-01-01"
+                        value={editModalData.jugador2?.fechaNacimiento || ''}
+                        onChange={(e) => setEditModalData({
+                          ...editModalData,
+                          jugador2: { ...editModalData.jugador2, fechaNacimiento: e.target.value }
+                        })}
+                        className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700 text-xs"
+                      />
+                    </div>
+                    <div>
                       <label className="block text-slate-300 font-semibold mb-1">Cédula de Identidad</label>
                       <input
                         type="text"
@@ -4017,6 +4092,9 @@ export default function AdminDashboard({ onLogout, currentUser }) {
                         className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
                       />
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-slate-300 font-semibold mb-1">Teléfono Móvil</label>
                       <input
@@ -4030,20 +4108,19 @@ export default function AdminDashboard({ onLogout, currentUser }) {
                         className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
                       />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Correo Electrónico</label>
-                    <input
-                      type="email"
-                      placeholder="jugador2@email.com"
-                      value={editModalData.jugador2?.email || ''}
-                      onChange={(e) => setEditModalData({
-                        ...editModalData,
-                        jugador2: { ...editModalData.jugador2, email: e.target.value }
-                      })}
-                      className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
-                    />
+                    <div>
+                      <label className="block text-slate-300 font-semibold mb-1">Correo Electrónico</label>
+                      <input
+                        type="email"
+                        placeholder="jugador2@email.com"
+                        value={editModalData.jugador2?.email || ''}
+                        onChange={(e) => setEditModalData({
+                          ...editModalData,
+                          jugador2: { ...editModalData.jugador2, email: e.target.value }
+                        })}
+                        className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
+                      />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
@@ -4350,6 +4427,27 @@ export default function AdminDashboard({ onLogout, currentUser }) {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
+                      <label className="block text-slate-300 font-semibold mb-1">
+                        Fecha de Nacimiento
+                        {newDuplaForm.jugador1?.fechaNacimiento && calculateAge(newDuplaForm.jugador1.fechaNacimiento) !== null && (
+                          <span className="ml-1 text-[10px] text-blue-300 font-normal">
+                            ({calculateAge(newDuplaForm.jugador1.fechaNacimiento)}a)
+                          </span>
+                        )}
+                      </label>
+                      <input
+                        type="date"
+                        max={new Date().toISOString().split('T')[0]}
+                        min="1940-01-01"
+                        value={newDuplaForm.jugador1?.fechaNacimiento || ''}
+                        onChange={(e) => setNewDuplaForm({
+                          ...newDuplaForm,
+                          jugador1: { ...newDuplaForm.jugador1, fechaNacimiento: e.target.value }
+                        })}
+                        className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700 text-xs"
+                      />
+                    </div>
+                    <div>
                       <label className="block text-slate-300 font-semibold mb-1">Cédula de Identidad</label>
                       <input
                         type="text"
@@ -4362,6 +4460,9 @@ export default function AdminDashboard({ onLogout, currentUser }) {
                         className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
                       />
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-slate-300 font-semibold mb-1">Teléfono Móvil</label>
                       <input
@@ -4375,20 +4476,19 @@ export default function AdminDashboard({ onLogout, currentUser }) {
                         className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
                       />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Correo Electrónico</label>
-                    <input
-                      type="email"
-                      placeholder="jugador1@email.com"
-                      value={newDuplaForm.jugador1?.email || ''}
-                      onChange={(e) => setNewDuplaForm({
-                        ...newDuplaForm,
-                        jugador1: { ...newDuplaForm.jugador1, email: e.target.value }
-                      })}
-                      className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
-                    />
+                    <div>
+                      <label className="block text-slate-300 font-semibold mb-1">Correo Electrónico</label>
+                      <input
+                        type="email"
+                        placeholder="jugador1@email.com"
+                        value={newDuplaForm.jugador1?.email || ''}
+                        onChange={(e) => setNewDuplaForm({
+                          ...newDuplaForm,
+                          jugador1: { ...newDuplaForm.jugador1, email: e.target.value }
+                        })}
+                        className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
+                      />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
@@ -4508,6 +4608,27 @@ export default function AdminDashboard({ onLogout, currentUser }) {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
+                      <label className="block text-slate-300 font-semibold mb-1">
+                        Fecha de Nacimiento
+                        {newDuplaForm.jugador2?.fechaNacimiento && calculateAge(newDuplaForm.jugador2.fechaNacimiento) !== null && (
+                          <span className="ml-1 text-[10px] text-[#A3E229] font-normal">
+                            ({calculateAge(newDuplaForm.jugador2.fechaNacimiento)}a)
+                          </span>
+                        )}
+                      </label>
+                      <input
+                        type="date"
+                        max={new Date().toISOString().split('T')[0]}
+                        min="1940-01-01"
+                        value={newDuplaForm.jugador2?.fechaNacimiento || ''}
+                        onChange={(e) => setNewDuplaForm({
+                          ...newDuplaForm,
+                          jugador2: { ...newDuplaForm.jugador2, fechaNacimiento: e.target.value }
+                        })}
+                        className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700 text-xs"
+                      />
+                    </div>
+                    <div>
                       <label className="block text-slate-300 font-semibold mb-1">Cédula de Identidad</label>
                       <input
                         type="text"
@@ -4520,6 +4641,9 @@ export default function AdminDashboard({ onLogout, currentUser }) {
                         className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
                       />
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-slate-300 font-semibold mb-1">Teléfono Móvil</label>
                       <input
@@ -4533,20 +4657,19 @@ export default function AdminDashboard({ onLogout, currentUser }) {
                         className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
                       />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Correo Electrónico</label>
-                    <input
-                      type="email"
-                      placeholder="jugador2@email.com"
-                      value={newDuplaForm.jugador2?.email || ''}
-                      onChange={(e) => setNewDuplaForm({
-                        ...newDuplaForm,
-                        jugador2: { ...newDuplaForm.jugador2, email: e.target.value }
-                      })}
-                      className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
-                    />
+                    <div>
+                      <label className="block text-slate-300 font-semibold mb-1">Correo Electrónico</label>
+                      <input
+                        type="email"
+                        placeholder="jugador2@email.com"
+                        value={newDuplaForm.jugador2?.email || ''}
+                        onChange={(e) => setNewDuplaForm({
+                          ...newDuplaForm,
+                          jugador2: { ...newDuplaForm.jugador2, email: e.target.value }
+                        })}
+                        className="w-full px-3 py-2 rounded-xl bg-navy-950 text-white border border-slate-700"
+                      />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
