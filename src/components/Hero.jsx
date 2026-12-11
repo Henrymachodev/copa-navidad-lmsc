@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, ExternalLink, ArrowRight, Trophy } from 'lucide-react';
+import { Sparkles, ExternalLink, ArrowRight, Trophy, Lock } from 'lucide-react';
 import { subscribeToLandingConfig, DEFAULT_LANDING_CONFIG, DEFAULT_HERO_FOTOS } from '../services/supabase';
 import HeroMontage from './HeroMontage';
 
@@ -37,11 +37,19 @@ export default function Hero() {
           {/* COLUMNA IZQUIERDA: Textos informativos y Botón Inscríbete Aquí */}
           <div className="lg:col-span-5 text-center lg:text-left flex flex-col justify-center">
             
-            {/* Cinta superior: Cupos Limitados */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#A3E229]/15 border border-[#A3E229]/60 text-[#A3E229] text-xs font-extrabold tracking-wider uppercase mb-4 shadow-[0_0_20px_rgba(163,226,41,0.25)] backdrop-blur-md self-center lg:self-start">
-              <span className="w-2 h-2 rounded-full bg-[#A3E229] animate-pulse"></span>
-              <Sparkles className="w-3.5 h-3.5 text-[#A3E229] shrink-0" />
-              <span>{config.heroCintillo || 'Cupos Limitados'}</span>
+            {/* Cinta superior: Cupos Limitados / Inscripciones Cerradas */}
+            <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold tracking-wider uppercase mb-4 backdrop-blur-md self-center lg:self-start ${
+              config.inscripcionesCerradas
+                ? 'bg-amber-500/15 border border-amber-400/60 text-amber-300 shadow-[0_0_20px_rgba(245,158,11,0.25)]'
+                : 'bg-[#A3E229]/15 border border-[#A3E229]/60 text-[#A3E229] shadow-[0_0_20px_rgba(163,226,41,0.25)]'
+            }`}>
+              <span className={`w-2 h-2 rounded-full ${config.inscripcionesCerradas ? 'bg-amber-400' : 'bg-[#A3E229] animate-pulse'}`}></span>
+              {config.inscripcionesCerradas ? (
+                <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5 text-[#A3E229] shrink-0" />
+              )}
+              <span>{config.inscripcionesCerradas ? 'Inscripciones Cerradas' : (config.heroCintillo || 'Cupos Limitados')}</span>
             </div>
 
             {/* Subtítulo / Descripción oficial del torneo optimizada en tamaño y legibilidad */}
@@ -114,10 +122,23 @@ export default function Hero() {
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 mb-2">
               <a
                 href="#formulario"
-                className="w-full sm:w-auto px-8 py-3.5 sm:py-4 rounded-full font-orbitron text-base sm:text-lg font-black bg-[#A3E229] hover:bg-[#b6f23d] text-[#150D8B] shadow-[0_0_35px_rgba(163,226,41,0.6)] hover:shadow-[0_0_50px_rgba(163,226,41,0.85)] transition-all transform hover:-translate-y-1 active:translate-y-0 text-center tracking-wider uppercase inline-flex items-center justify-center gap-3 group"
+                className={`w-full sm:w-auto px-8 py-3.5 sm:py-4 rounded-full font-orbitron text-base sm:text-lg font-black transition-all transform hover:-translate-y-1 active:translate-y-0 text-center tracking-wider uppercase inline-flex items-center justify-center gap-3 group ${
+                  config.inscripcionesCerradas
+                    ? 'bg-amber-400 hover:bg-amber-300 text-[#150D8B] shadow-[0_0_30px_rgba(245,158,11,0.45)]'
+                    : 'bg-[#A3E229] hover:bg-[#b6f23d] text-[#150D8B] shadow-[0_0_35px_rgba(163,226,41,0.6)] hover:shadow-[0_0_50px_rgba(163,226,41,0.85)]'
+                }`}
               >
-                <span>INSCRÍBETE AQUÍ</span>
-                <ArrowRight className="w-5 h-5 text-[#150D8B] transform group-hover:translate-x-1.5 transition-transform" />
+                {config.inscripcionesCerradas ? (
+                  <>
+                    <Lock className="w-5 h-5 text-[#150D8B]" />
+                    <span>INSCRIPCIONES CERRADAS</span>
+                  </>
+                ) : (
+                  <>
+                    <span>INSCRÍBETE AQUÍ</span>
+                    <ArrowRight className="w-5 h-5 text-[#150D8B] transform group-hover:translate-x-1.5 transition-transform" />
+                  </>
+                )}
               </a>
 
               <a

@@ -24,13 +24,15 @@ import {
   HeartPulse,
   Award,
   Download,
-  Calendar
+  Calendar,
+  Lock
 } from 'lucide-react';
 import { 
   saveRegistration, 
   getRegistrations, 
   getCategoryLimits, 
   DEFAULT_MAX_PAIRS_PER_CATEGORY,
+  getLandingConfig,
   subscribeToLandingConfig,
   getCategories,
   subscribeToCategories,
@@ -82,7 +84,15 @@ export default function RegistrationForm({ onSuccess }) {
     aceptaReglamento: '' // 'si' | 'no'
   });
 
-  const [landingConfig, setLandingConfig] = useState(DEFAULT_LANDING_CONFIG);
+  const [landingConfig, setLandingConfig] = useState(() => {
+    try {
+      const raw = localStorage.getItem('copa_navidad_landing_config');
+      return raw ? { ...DEFAULT_LANDING_CONFIG, ...JSON.parse(raw) } : DEFAULT_LANDING_CONFIG;
+    } catch {
+      return DEFAULT_LANDING_CONFIG;
+    }
+  });
+  const [configLoaded, setConfigLoaded] = useState(false);
   const [showReglamentoModal, setShowReglamentoModal] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -107,8 +117,11 @@ export default function RegistrationForm({ onSuccess }) {
     }
     loadData();
 
+    const fallbackTimer = setTimeout(() => setConfigLoaded(true), 1500);
     const unsubConfig = subscribeToLandingConfig((cfg) => {
       setLandingConfig(cfg);
+      setConfigLoaded(true);
+      clearTimeout(fallbackTimer);
       if (cfg?.montoInscripcion) {
         setFormData(prev => ({ ...prev, monto: cfg.montoInscripcion }));
       }
@@ -121,6 +134,7 @@ export default function RegistrationForm({ onSuccess }) {
     });
 
     return () => {
+      clearTimeout(fallbackTimer);
       if (typeof unsubConfig === 'function') unsubConfig();
       if (typeof unsubCats === 'function') unsubCats();
     };
@@ -296,6 +310,11 @@ export default function RegistrationForm({ onSuccess }) {
     e.preventDefault();
     setSubmitError(null);
 
+    if (landingConfig?.inscripcionesCerradas) {
+      setSubmitError('Inscripciones cerradas. ¡Nos vemos en el torneo!');
+      return;
+    }
+
     if (!validate()) {
       const firstErrorElement = document.querySelector('.border-red-500, .text-red-400');
       if (firstErrorElement) {
@@ -307,6 +326,15 @@ export default function RegistrationForm({ onSuccess }) {
     setSubmitting(true);
 
     try {
+      // Verificar en tiempo real antes de guardar por si el admin cerró inscripciones mientras llenaban el formulario
+      const latestConfig = await getLandingConfig();
+      if (latestConfig?.inscripcionesCerradas) {
+        setLandingConfig(latestConfig);
+        setSubmitError('Inscripciones cerradas. ¡Nos vemos en el torneo!');
+        setSubmitting(false);
+        return;
+      }
+
       // 1. Guardar en Firestore / LocalStorage
       const result = await saveRegistration(formData);
 
@@ -746,18 +774,28 @@ export default function RegistrationForm({ onSuccess }) {
     );
   };
 
+  const isClosed = Boolean(landingConfig?.inscripcionesCerradas);
+
   return (
     <section id="formulario" className="py-6 sm:py-10 relative bg-gradient-to-b from-[#071f5c] via-[#082b7c] to-[#071f5c] border-t border-blue-400/20">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Cabecera del formulario: Título atlético limpio 'INSCRÍBETE AQUÍ' */}
         <div className="text-center mb-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#A3E229]/15 border border-[#A3E229]/50 text-[#A3E229] text-xs font-bold tracking-widest uppercase mb-3 shadow-[0_0_20px_rgba(163,226,41,0.2)]">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Formulario Oficial de Inscripción</span>
+          <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase mb-3 ${
+            isClosed
+              ? 'bg-amber-500/15 border border-amber-400/50 text-amber-300 shadow-[0_0_20px_rgba(245,158,11,0.2)]'
+              : 'bg-[#A3E229]/15 border border-[#A3E229]/50 text-[#A3E229] shadow-[0_0_20px_rgba(163,226,41,0.2)]'
+          }`}>
+            {isClosed ? <Lock className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
+            <span>{isClosed ? 'Registro Público Finalizado' : 'Formulario Oficial de Inscripción'}</span>
           </div>
           <h2 className="font-orbitron text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tight uppercase leading-tight drop-shadow-xl">
-            INSCRÍBETE <span className="text-[#A3E229] drop-shadow-[0_0_30px_rgba(163,226,41,0.5)]">AQUÍ</span>
+            {isClosed ? (
+              <>INSCRIPCIONES <span className="text-[#A3E229] drop-shadow-[0_0_30px_rgba(163,226,41,0.5)]">CERRADAS</span></>
+            ) : (
+              <>INSCRÍBETE <span className="text-[#A3E229] drop-shadow-[0_0_30px_rgba(163,226,41,0.5)]">AQUÍ</span></>
+            )}
           </h2>
 
           {/* BOTONES AUXILIARES CENTRADOS */}
@@ -783,9 +821,11 @@ export default function RegistrationForm({ onSuccess }) {
             </button>
           </div>
 
-          <p className="mt-3 text-blue-100/80 text-xs sm:text-sm max-w-xl mx-auto leading-relaxed">
-            Completa la información obligatoria de ambos jugadores para asegurar el cupo oficial de tu dupla en el cuadro de juego.
-          </p>
+          {!isClosed && (
+            <p className="mt-3 text-blue-100/80 text-xs sm:text-sm max-w-xl mx-auto leading-relaxed">
+              Completa la información obligatoria de ambos jugadores para asegurar el cupo oficial de tu dupla en el cuadro de juego.
+            </p>
+          )}
         </div>
 
         {/* Card Principal del Formulario */}
@@ -798,6 +838,33 @@ export default function RegistrationForm({ onSuccess }) {
             </div>
           )}
 
+          {isClosed ? (
+            <div className="form-card bg-white p-8 sm:p-12 rounded-3xl border border-blue-200/80 shadow-2xl text-center space-y-5">
+              <div className="w-20 h-20 mx-auto rounded-3xl bg-[#150D8B] text-[#A3E229] border-2 border-[#A3E229]/60 flex items-center justify-center shadow-[0_10px_30px_rgba(21,13,139,0.25)]">
+                <Trophy className="w-10 h-10" />
+              </div>
+
+              <div className="space-y-2.5 max-w-xl mx-auto">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-black uppercase tracking-wider font-orbitron">
+                  <Lock className="w-3.5 h-3.5" />
+                  <span>Copa Navidad LMSC 2026</span>
+                </span>
+                <h3 className="text-2xl sm:text-3xl font-orbitron font-black text-[#150D8B] leading-tight">
+                  Inscripciones cerradas. ¡Nos vemos en el torneo!
+                </h3>
+                <p className="text-sm text-slate-600 font-medium leading-relaxed">
+                  El período de inscripciones a través del formulario web ha finalizado. Para consultas sobre parejas ya registradas o asistencia del comité organizador, contáctanos por WhatsApp o revisa el reglamento oficial.
+                </p>
+              </div>
+            </div>
+          ) : !configLoaded ? (
+            <div className="py-16 flex flex-col items-center justify-center gap-3 text-blue-100">
+              <Loader2 className="w-8 h-8 animate-spin text-[#A3E229]" />
+              <span className="text-xs sm:text-sm font-orbitron font-bold tracking-wider uppercase">
+                Verificando disponibilidad de inscripciones...
+              </span>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-6">
 
             {/* CARD DESTACADA: INVERSIÓN OFICIAL Y BENEFICIOS INCLUIDOS */}
@@ -983,6 +1050,7 @@ export default function RegistrationForm({ onSuccess }) {
             </div>
 
           </form>
+          )}
 
         </div>
 

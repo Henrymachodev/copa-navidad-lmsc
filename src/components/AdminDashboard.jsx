@@ -53,7 +53,9 @@ import {
   ArrowUpDown,
   Smartphone,
   Landmark,
-  Coins
+  Coins,
+  Lock,
+  Unlock
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { 
@@ -180,6 +182,7 @@ export default function AdminDashboard({ onLogout, currentUser }) {
   // Configuración de Contenidos & Landing
   const [landingForm, setLandingForm] = useState(DEFAULT_LANDING_CONFIG);
   const [savingLanding, setSavingLanding] = useState(false);
+  const [togglingRegistrationStatus, setTogglingRegistrationStatus] = useState(false);
 
   // Patrocinadores
   const [sponsorsList, setSponsorsList] = useState([]);
@@ -565,6 +568,29 @@ export default function AdminDashboard({ onLogout, currentUser }) {
       setFeedback({ type: 'error', message: 'Error al guardar configuración de contenidos.' });
     } finally {
       setSavingLanding(false);
+    }
+  };
+
+  // Activar / Desactivar cierre de inscripciones públicas
+  const handleToggleRegistrationClosed = async () => {
+    const nextClosedState = !Boolean(landingForm.inscripcionesCerradas);
+    setTogglingRegistrationStatus(true);
+    try {
+      const updatedCfg = { ...landingForm, inscripcionesCerradas: nextClosedState };
+      await saveLandingConfig(updatedCfg);
+      setLandingForm(updatedCfg);
+      setFeedback({
+        type: 'success',
+        message: nextClosedState
+          ? 'Inscripciones públicas cerradas. El formulario web ahora muestra: "Inscripciones cerradas. ¡Nos vemos en el torneo!" (Aún puedes inscribir y editar parejas desde el admin).'
+          : '¡Inscripciones públicas reabiertas! El formulario web vuelve a aceptar inscripciones.'
+      });
+      setTimeout(() => setFeedback(null), 5000);
+    } catch (err) {
+      console.error('Error cambiando estado de inscripciones:', err);
+      setFeedback({ type: 'error', message: 'Error al actualizar el estado de las inscripciones.' });
+    } finally {
+      setTogglingRegistrationStatus(false);
     }
   };
 
@@ -1333,6 +1359,60 @@ export default function AdminDashboard({ onLogout, currentUser }) {
               >
                 <Save className="w-4 h-4" />
                 <span>{savingLanding ? 'Guardando...' : 'Guardar Todo'}</span>
+              </button>
+            </div>
+
+            {/* CONTROL GLOBAL: CERRAR / REABRIR INSCRIPCIONES PÚBLICAS */}
+            <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
+              landingForm.inscripcionesCerradas
+                ? 'bg-rose-500/15 border-rose-500/40'
+                : 'bg-emerald-500/10 border-emerald-500/30'
+            }`}>
+              <div className="flex items-start gap-3">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                  landingForm.inscripcionesCerradas
+                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                    : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                }`}>
+                  {landingForm.inscripcionesCerradas ? <Lock className="w-5 h-5" /> : <Unlock className="w-5 h-5" />}
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <span>Estado del Formulario Público de Inscripción</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase font-orbitron ${
+                      landingForm.inscripcionesCerradas
+                        ? 'bg-rose-500 text-white'
+                        : 'bg-[#A3E229] text-[#150D8B]'
+                    }`}>
+                      {landingForm.inscripcionesCerradas ? 'CERRADAS' : 'ABIERTAS'}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-300 mt-1">
+                    {landingForm.inscripcionesCerradas
+                      ? 'El formulario público muestra "Inscripciones cerradas. ¡Nos vemos en el torneo!". Aún puedes inscribir y editar parejas desde el admin.'
+                      : 'Cualquier jugador puede inscribirse a través del formulario público en la web.'}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={togglingRegistrationStatus}
+                onClick={handleToggleRegistrationClosed}
+                className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shrink-0 ${
+                  landingForm.inscripcionesCerradas
+                    ? 'bg-[#A3E229] hover:bg-[#b6f23d] text-[#150D8B] font-orbitron font-black'
+                    : 'bg-rose-600 hover:bg-rose-500 text-white'
+                } disabled:opacity-60`}
+              >
+                {landingForm.inscripcionesCerradas ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                <span>
+                  {togglingRegistrationStatus
+                    ? 'Actualizando...'
+                    : landingForm.inscripcionesCerradas
+                      ? 'Reabrir Inscripciones'
+                      : 'Cerrar Inscripciones'}
+                </span>
               </button>
             </div>
 
@@ -2743,6 +2823,62 @@ export default function AdminDashboard({ onLogout, currentUser }) {
       {/* PESTAÑA: INSCRIPCIONES */}
       {activeTab === 'inscripciones' && (
         <>
+          {/* CONTROL RÁPIDO: CERRAR / REABRIR INSCRIPCIONES PÚBLICAS */}
+          <div className={`max-w-7xl mx-auto mb-6 p-4 sm:p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg transition-all ${
+            landingForm.inscripcionesCerradas
+              ? 'bg-rose-950/50 border-rose-500/50'
+              : 'bg-[#082363]/80 border-blue-400/30'
+          }`}>
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${
+                landingForm.inscripcionesCerradas
+                  ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                  : 'bg-[#A3E229]/20 text-[#A3E229] border-[#A3E229]/40'
+              }`}>
+                {landingForm.inscripcionesCerradas ? <Lock className="w-5 h-5" /> : <Unlock className="w-5 h-5" />}
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold text-white font-orbitron">
+                    Inscripciones Públicas (Formulario Web)
+                  </span>
+                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider font-orbitron ${
+                    landingForm.inscripcionesCerradas
+                      ? 'bg-rose-500 text-white'
+                      : 'bg-[#A3E229] text-[#150D8B]'
+                  }`}>
+                    {landingForm.inscripcionesCerradas ? 'CERRADAS' : 'ABIERTAS'}
+                  </span>
+                </div>
+                <p className="text-xs text-blue-100/85 mt-1">
+                  {landingForm.inscripcionesCerradas
+                    ? 'Nadie puede inscribirse desde el formulario web ("Inscripciones cerradas. ¡Nos vemos en el torneo!"). Sí puedes inscribir y editar parejas desde aquí.'
+                    : 'El formulario público está activo. Puedes cerrarlo en cualquier momento y seguir inscribiendo o editando parejas desde el admin.'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={togglingRegistrationStatus}
+              onClick={handleToggleRegistrationClosed}
+              className={`px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition-all shrink-0 cursor-pointer ${
+                landingForm.inscripcionesCerradas
+                  ? 'bg-[#A3E229] hover:bg-[#b6f23d] text-[#150D8B] font-orbitron font-black shadow-[#A3E229]/25'
+                  : 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-900/40'
+              } disabled:opacity-60`}
+            >
+              {landingForm.inscripcionesCerradas ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+              <span>
+                {togglingRegistrationStatus
+                  ? 'Guardando...'
+                  : landingForm.inscripcionesCerradas
+                    ? 'Reabrir Inscripciones'
+                    : 'Cerrar Inscripciones'}
+              </span>
+            </button>
+          </div>
+
           {/* TARJETAS DE ESTADÍSTICAS */}
           <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div className="glass-card p-5 rounded-2xl border border-slate-800">
@@ -4270,6 +4406,12 @@ export default function AdminDashboard({ onLogout, currentUser }) {
                   <p className="text-xs text-slate-300">
                     Registra una pareja directamente en el torneo con estatus Confirmado o Preinscrito
                   </p>
+                  {landingForm.inscripcionesCerradas && (
+                    <span className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-bold">
+                      <Lock className="w-3 h-3" />
+                      Formulario público cerrado — Registro administrativo habilitado
+                    </span>
+                  )}
                 </div>
               </div>
               <button 

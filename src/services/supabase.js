@@ -191,6 +191,7 @@ export const DEFAULT_BENEFICIOS_INVERSION = [
 ];
 
 export const DEFAULT_LANDING_CONFIG = {
+  inscripcionesCerradas: false,
   heroVisualMode: 'banner',
   heroCintillo: 'Cupos Limitados',
   heroTitulo: '¡Inscripciones abiertas!',
@@ -339,6 +340,7 @@ export function sanitizeLandingConfig(cfg) {
   if (!merged.zelleNombre) merged.zelleNombre = 'Zelle';
   if (!merged.cuentaInternacionalNombre) merged.cuentaInternacionalNombre = 'Cuenta Internacional';
   if (!merged.binancePayNombre) merged.binancePayNombre = 'Binance';
+  merged.inscripcionesCerradas = Boolean(merged.inscripcionesCerradas);
 
   return merged;
 }
